@@ -6,6 +6,7 @@ from encoding import get_encoder
 from activation import trunc_exp
 from .renderer import NeRFRenderer
 
+from EUGen.src.eugen import NNK_Relu, gaussian_orthogonal_random_matrix
 
 class NeRFNetwork(NeRFRenderer):
     def __init__(self,
@@ -24,6 +25,7 @@ class NeRFNetwork(NeRFRenderer):
                  num_layers_deform=5, # a deeper MLP is very necessary for performance.
                  hidden_dim_deform=128,
                  bound=1,
+                 num_rfs=64,
                  **kwargs,
                  ):
         super().__init__(bound, **kwargs)
@@ -33,6 +35,24 @@ class NeRFNetwork(NeRFRenderer):
         self.hidden_dim_deform = hidden_dim_deform
         self.encoder_deform, self.in_dim_deform = get_encoder(encoding_deform, multires=10)
         self.encoder_time, self.in_dim_time = get_encoder(encoding_time, input_dim=1, multires=6)
+
+        def init_nnk_relu(num_rfs, in_dim, out_dim):
+            nnk_relu_layer = NNK_Relu(
+                input_weights=None,
+                num_rfs=num_rfs,
+                out_dim=out_dim,
+                dim=in_dim,
+                model_device=self.model_device,
+                projection_matrix=None,
+                orthogonal=True,
+                weight_nonlinearity=False,
+                normalize=False,
+                normalization_constant=None,
+                constant=0,
+            )
+            nnk_relu_layer.projection_matrix.requires_grad = True
+
+            return nnk_relu_layer
 
         
         deform_net = []
@@ -47,7 +67,10 @@ class NeRFNetwork(NeRFRenderer):
             else:
                 out_dim = hidden_dim_deform
             
-            deform_net.append(nn.Linear(in_dim, out_dim, bias=False))
+            if l == 1 or l == 3:
+                deform_net.append(init_nnk_relu(self.num_rfs, in_dim, out_dim))
+            else:
+                deform_net.append(nn.Linear(in_dim, out_dim, bias=False))
 
         self.deform_net = nn.ModuleList(deform_net)
 
@@ -135,7 +158,10 @@ class NeRFNetwork(NeRFRenderer):
         for l in range(self.num_layers_deform):
             deform = self.deform_net[l](deform)
             if l != self.num_layers_deform - 1:
-                deform = F.relu(deform, inplace=True)
+                if type(self.deform_net[l]) == NNK_Relu:
+                    pass
+                else:
+                    deform = F.relu(deform, inplace=True)
         
         x = x + deform
 
@@ -180,7 +206,10 @@ class NeRFNetwork(NeRFRenderer):
         for l in range(self.num_layers_deform):
             deform = self.deform_net[l](deform)
             if l != self.num_layers_deform - 1:
-                deform = F.relu(deform, inplace=True)
+                if type(self.deform_net[l]) == NNK_Relu:
+                    pass
+                else:
+                    deform = F.relu(deform, inplace=True)
         
         x = x + deform
         results['deform'] = deform

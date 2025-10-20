@@ -65,6 +65,9 @@ if __name__ == '__main__':
     parser.add_argument('--clip_text', type=str, default='', help="text input for CLIP guidance")
     parser.add_argument('--rand_pose', type=int, default=-1, help="<0 uses no rand pose, =0 only uses rand pose, >0 sample one rand pose every $ known poses")
 
+    # EUGen options
+    parser.add_argument('--num_rfs', type=int, default=64, help="number of random features")
+
     opt = parser.parse_args()
 
     if opt.O:
@@ -96,6 +99,7 @@ if __name__ == '__main__':
         min_near=opt.min_near,
         density_thresh=opt.density_thresh,
         bg_radius=opt.bg_radius,
+        num_rfs=opt.num_rfs,
     )
     
     print(model)

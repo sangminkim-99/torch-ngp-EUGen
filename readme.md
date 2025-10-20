@@ -1,3 +1,34 @@
+# torch-ngp-EUGen
+
+**torch-ngp with EUGen: Efficient, Unified, and General Dense Layers ([paper](#), [code](https://github.com/arijitthegame/EUGen#))**
+
+---
+
+## 🧩 Overview
+This repository integrates **EUGen** — *Efficient, Unified, and General Dense Layers* — into a PyTorch implementation of **Instant-NGP** for enhanced efficiency.
+
+---
+
+## ⚙️ Installation
+
+```bash
+# Clone the repository with submodules
+git clone --recurse-submodules git@github.com:sangminkim-99/torch-ngp-EUGen.git
+cd torch-ngp-EUGen
+
+# Add EUGen to PYTHONPATH for import without installation
+export PYTHONPATH=$(pwd)/EUGen/src:${PYTHONPATH}
+```
+
+## 🚀 Usage
+
+```bash
+# Run NeRF with EUGen (update dataset path as needed)
+python main_dnerf.py data/dnerf/boundcingballs --workspace logs --bound 1.0 --scale 0.8 --preload --dt_gamma 0
+```
+
+
+
 # torch-ngp
 
 This repository contains:
